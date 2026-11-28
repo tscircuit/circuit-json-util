@@ -36,7 +36,11 @@ export function getReadableNameForPcbTrace(
     if (!sourceComponent) return null
 
     const sourcePort = cju(soup).source_port.get(pcbPort.source_port_id)
-    const portHint = sourcePort?.port_hints ? sourcePort.port_hints[1] : ""
+    const portHint =
+      sourcePort?.port_hints?.[1] ??
+      sourcePort?.port_hints?.[0] ??
+      sourcePort?.name ??
+      pcb_port_id
 
     return {
       componentName: sourceComponent.name,
