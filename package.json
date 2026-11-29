@@ -21,7 +21,7 @@
   "author": "",
   "license": "MIT",
   "peerDependencies": {
-    "circuit-json": ">=0.0.562",
+    "circuit-json": ">=0.0.564",
     "transformation-matrix": "*",
     "zod": "3"
   },
@@ -30,7 +30,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@types/bun": "^1.2.9",
     "bun-match-svg": "^0.0.15",
-    "circuit-json": "https://pkg.pr.new/circuit-json@8b8eb47",
+    "circuit-json": "0.0.564",
     "circuit-to-svg": "^0.0.413",
     "esbuild": "^0.20.2",
     "esbuild-register": "^3.5.0",
@@ -44,8 +44,5 @@
   "dependencies": {
     "parsel-js": "^1.1.2",
     "@flatten-js/core": "^1.6.14"
-  },
-  "overrides": {
-    "circuit-json": "https://pkg.pr.new/circuit-json@8b8eb47"
   }
 }
