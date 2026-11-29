@@ -2,6 +2,35 @@ import { expect, test } from "bun:test"
 import { LEGACY_SCHEMATIC_LENGTH_UNIT, type CircuitJson } from "circuit-json"
 import { convertSchematicLengthUnits } from "../index"
 
+test("net label font size travels with its geometry between inches, mm and legacy units", () => {
+  const input: CircuitJson = [
+    {
+      type: "schematic_net_label",
+      schematic_net_label_id: "pb7",
+      source_net_id: "pb7",
+      schematic_length_unit: "in",
+      text: "PB7",
+      center: { x: 1, y: 0 },
+      anchor_position: { x: 1, y: 0 },
+      anchor_side: "left",
+      font_size: 0.05,
+    },
+  ]
+  const mm = convertSchematicLengthUnits(input, "mm")
+  expect(mm[0]).toMatchObject({
+    font_size: 1.27,
+    anchor_position: { x: 25.4, y: 0 },
+  })
+  const legacy = convertSchematicLengthUnits(mm, LEGACY_SCHEMATIC_LENGTH_UNIT)
+  expect(convertSchematicLengthUnits(legacy, "in")[0]).toMatchObject({
+    font_size: 0.05,
+  })
+  expect(input[0]).toMatchObject({
+    font_size: 0.05,
+    schematic_length_unit: "in",
+  })
+})
+
 test("record units are local to geometry and legacy records can be detached", () => {
   const input: CircuitJson = [
     {

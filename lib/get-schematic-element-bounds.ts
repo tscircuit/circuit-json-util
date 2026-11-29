@@ -54,24 +54,21 @@ const createBounds = ({
   }
 }
 
-const getSchematicNetLabelTextWidth = (text: string): number => {
-  const characterWidth = 0.12 * (SCHEMATIC_NET_LABEL_FONT_SIZE / 0.18)
-  const horizontalPadding = 0.12 * (SCHEMATIC_NET_LABEL_FONT_SIZE / 0.18)
-
-  return text.length * characterWidth + horizontalPadding
-}
-
 const getSchematicNetLabelBounds = (
   netLabel: SchematicNetLabel,
 ): SchematicElementBounds => {
-  const labelLength = getSchematicNetLabelTextWidth(netLabel.text)
+  const scale =
+    (netLabel.font_size ?? SCHEMATIC_NET_LABEL_FONT_SIZE) /
+    SCHEMATIC_NET_LABEL_FONT_SIZE
+  const labelLength = (netLabel.text.length + 1) * 0.12 * scale
+  const labelHeight = SCHEMATIC_NET_LABEL_HEIGHT * scale
   const anchor = netLabel.anchor_position
 
   if (!anchor) {
     const isVertical =
       netLabel.anchor_side === "top" || netLabel.anchor_side === "bottom"
-    const width = isVertical ? SCHEMATIC_NET_LABEL_HEIGHT : labelLength
-    const height = isVertical ? labelLength : SCHEMATIC_NET_LABEL_HEIGHT
+    const width = isVertical ? labelHeight : labelLength
+    const height = isVertical ? labelLength : labelHeight
 
     return createBounds({
       minX: netLabel.center.x - width / 2,
@@ -85,29 +82,29 @@ const getSchematicNetLabelBounds = (
     case "left":
       return createBounds({
         minX: anchor.x,
-        minY: anchor.y - SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        minY: anchor.y - labelHeight / 2,
         maxX: anchor.x + labelLength,
-        maxY: anchor.y + SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        maxY: anchor.y + labelHeight / 2,
       })
     case "right":
       return createBounds({
         minX: anchor.x - labelLength,
-        minY: anchor.y - SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        minY: anchor.y - labelHeight / 2,
         maxX: anchor.x,
-        maxY: anchor.y + SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        maxY: anchor.y + labelHeight / 2,
       })
     case "top":
       return createBounds({
-        minX: anchor.x - SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        minX: anchor.x - labelHeight / 2,
         minY: anchor.y - labelLength,
-        maxX: anchor.x + SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        maxX: anchor.x + labelHeight / 2,
         maxY: anchor.y,
       })
     case "bottom":
       return createBounds({
-        minX: anchor.x - SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        minX: anchor.x - labelHeight / 2,
         minY: anchor.y,
-        maxX: anchor.x + SCHEMATIC_NET_LABEL_HEIGHT / 2,
+        maxX: anchor.x + labelHeight / 2,
         maxY: anchor.y + labelLength,
       })
   }
