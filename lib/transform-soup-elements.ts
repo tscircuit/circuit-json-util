@@ -398,6 +398,28 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
     }
     return elm
   }
+  if (elm.type === "pcb_stiffener") {
+    if (elm.shape === "polygon") {
+      elm.outline = elm.outline.map((point) => applyToPoint(matrix, point))
+    } else if (elm.shape === "rect") {
+      elm.center = applyToPoint(matrix, elm.center)
+      elm.rotation = getTransformedRectRotation(elm.rotation ?? 0, matrix)
+    }
+    return elm
+  }
+  if (elm.type === "pcb_bend") {
+    elm.start = applyToPoint(matrix, elm.start)
+    elm.end = applyToPoint(matrix, elm.end)
+    const det = matrix.a * matrix.d - matrix.b * matrix.c
+    if (det < 0) {
+      elm.bend_side = elm.bend_side === "left" ? "right" : "left"
+    }
+    return elm
+  }
+  if (elm.type === "pcb_ground_plane_region") {
+    elm.points = elm.points.map((point) => applyToPoint(matrix, point))
+    return elm
+  }
   if (elm.type === "pcb_soldermask_opening") {
     return transformPcbSoldermaskOpening(elm, matrix)
   }
@@ -434,7 +456,8 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
     elm.type === "pcb_via" ||
     elm.type === "pcb_smtpad" ||
     elm.type === "pcb_solder_paste" ||
-    elm.type === "pcb_port"
+    elm.type === "pcb_port" ||
+    elm.type === "pcb_breakout_point"
   ) {
     const { x, y } = applyToPoint(matrix, {
       x: elm.x,
