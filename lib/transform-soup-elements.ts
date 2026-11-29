@@ -144,6 +144,12 @@ export const transformSchematicElement = (
     elm.y1 = y1
     elm.x2 = x2
     elm.y2 = y2
+  } else if (elm.type === "schematic_voltage_probe") {
+    elm.position = applyToPoint(matrix, elm.position)
+  } else if (elm.type === "schematic_table") {
+    elm.anchor_position = applyToPoint(matrix, elm.anchor_position)
+  } else if (elm.type === "schematic_table_cell") {
+    elm.center = applyToPoint(matrix, elm.center)
   }
   return elm
 }
