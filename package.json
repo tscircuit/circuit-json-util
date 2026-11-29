@@ -7,9 +7,7 @@
     "url": "https://github.com/tscircuit/circuit-json-util.git"
   },
   "description": "Utility library for working with tscircuit circuit json",
-  "files": [
-    "dist"
-  ],
+  "files": ["dist"],
   "main": "dist/index.js",
   "scripts": {
     "test": "bun test",
@@ -46,5 +44,8 @@
   "dependencies": {
     "parsel-js": "^1.1.2",
     "@flatten-js/core": "^1.6.14"
+  },
+  "overrides": {
+    "circuit-json": "https://pkg.pr.new/circuit-json@8b8eb47"
   }
 }
