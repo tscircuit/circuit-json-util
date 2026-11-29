@@ -56,7 +56,7 @@ export function convertSchematicLengthUnit(
       }
     case "schematic_net_label":
       return {
-        ...element,
+        ...lengths(element, "font_size"),
         ...tag,
         center: point(element.center),
         ...(element.anchor_position && {

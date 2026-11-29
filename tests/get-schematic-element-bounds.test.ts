@@ -37,6 +37,24 @@ const makeNetLabel = (
   text: "VCC",
 })
 
+test("net label bounds scale around the wire anchor or the supplied center", () => {
+  for (const side of ["left", "right", "top", "bottom"] as const) {
+    for (const anchor of [undefined, { x: 4, y: 5 }]) {
+      const label = makeNetLabel(side, anchor)
+      const original = getSchematicElementBounds(label)!
+      const small = getSchematicElementBounds({ ...label, font_size: 0.09 })!
+      expect(small.width).toBeCloseTo(original.width / 2)
+      expect(small.height).toBeCloseTo(original.height / 2)
+      expect(small.center.x - label.center.x).toBeCloseTo(
+        (original.center.x - label.center.x) / 2,
+      )
+      expect(small.center.y - label.center.y).toBeCloseTo(
+        (original.center.y - label.center.y) / 2,
+      )
+    }
+  }
+})
+
 test("getSchematicElementBounds computes component bounds", () => {
   const component = {
     type: "schematic_component",
