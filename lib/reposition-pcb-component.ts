@@ -30,6 +30,24 @@ export const repositionPcbComponentTo = (
     )
     .map((e) => (e as any).pcb_port_id)
 
+  const smtpadIds = new Set<string>()
+  const platedHoleIds = new Set<string>()
+  for (const elm of circuitJson) {
+    if (
+      elm.type === "pcb_smtpad" &&
+      (elm.pcb_component_id === pcb_component_id ||
+        (elm.pcb_port_id !== undefined && portIds.includes(elm.pcb_port_id)))
+    ) {
+      smtpadIds.add(elm.pcb_smtpad_id)
+    } else if (
+      elm.type === "pcb_plated_hole" &&
+      (elm.pcb_component_id === pcb_component_id ||
+        (elm.pcb_port_id !== undefined && portIds.includes(elm.pcb_port_id)))
+    ) {
+      platedHoleIds.add(elm.pcb_plated_hole_id)
+    }
+  }
+
   const elementsToMove = circuitJson.filter((elm) => {
     if (elm === pcbComponent) return true
     const anyElm: any = elm
@@ -54,8 +72,16 @@ export const repositionPcbComponentTo = (
       anyElm.route.some(
         (pt: any) =>
           (pt.start_pcb_port_id && portIds.includes(pt.start_pcb_port_id)) ||
-          (pt.end_pcb_port_id && portIds.includes(pt.end_pcb_port_id)),
+          (pt.end_pcb_port_id && portIds.includes(pt.end_pcb_port_id)) ||
+          (pt.pcb_smtpad_id && smtpadIds.has(pt.pcb_smtpad_id)) ||
+          (pt.pcb_plated_hole_id && platedHoleIds.has(pt.pcb_plated_hole_id)),
       )
+    )
+      return true
+    if (
+      (anyElm.pcb_smtpad_id && smtpadIds.has(anyElm.pcb_smtpad_id)) ||
+      (anyElm.pcb_plated_hole_id &&
+        platedHoleIds.has(anyElm.pcb_plated_hole_id))
     )
       return true
     return false
