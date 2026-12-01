@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
-import { getElementRenderLayers } from "../lib/get-element-render-layers"
 import type { AnyCircuitElement } from "circuit-json"
+import { getElementRenderLayers } from "../lib/get-element-render-layers"
 
 test("getElementRenderLayers returns correct layers for different element types", () => {
   expect(
@@ -87,4 +87,65 @@ test("pcb_note elements return user_note layer based on element layer", () => {
       layer: "bottom",
     } as AnyCircuitElement),
   ).toEqual(["bottom_user_note"])
+})
+
+test("getElementRenderLayers classifies newer silkscreen, courtyard, fab-note, soldermask, and trace route layers", () => {
+  expect(
+    getElementRenderLayers({
+      type: "pcb_silkscreen_pill",
+      layer: "bottom",
+    } as AnyCircuitElement),
+  ).toEqual(["bottom_silkscreen"])
+  expect(
+    getElementRenderLayers({
+      type: "pcb_silkscreen_oval",
+      layer: "top",
+    } as AnyCircuitElement),
+  ).toEqual(["top_silkscreen"])
+  expect(
+    getElementRenderLayers({
+      type: "pcb_silkscreen_graphic",
+      layer: "bottom",
+    } as AnyCircuitElement),
+  ).toEqual(["bottom_silkscreen"])
+  expect(
+    getElementRenderLayers({
+      type: "pcb_courtyard_pill",
+      layer: "top",
+    } as AnyCircuitElement),
+  ).toEqual(["top_courtyard"])
+  expect(
+    getElementRenderLayers({
+      type: "pcb_fabrication_note_dimension",
+      layer: "bottom",
+    } as AnyCircuitElement),
+  ).toEqual(["bottom_fabrication_note"])
+  expect(
+    getElementRenderLayers({
+      type: "pcb_soldermask_opening",
+      layer: "top",
+    } as AnyCircuitElement),
+  ).toEqual(["top_soldermask"])
+  expect(
+    getElementRenderLayers({
+      type: "pcb_trace",
+      route: [
+        {
+          route_type: "via",
+          x: 0,
+          y: 0,
+          from_layer: "top",
+          to_layer: "inner1",
+        },
+        {
+          route_type: "through_pad",
+          start: { x: 0, y: 0 },
+          end: { x: 1, y: 0 },
+          width: 0.2,
+          start_layer: "inner1",
+          end_layer: "bottom",
+        },
+      ],
+    } as AnyCircuitElement),
+  ).toEqual(["top_copper", "inner1_copper", "bottom_copper"])
 })
