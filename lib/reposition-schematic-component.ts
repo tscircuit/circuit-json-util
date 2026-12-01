@@ -67,6 +67,17 @@ export const repositionSchematicComponentTo = (
       )
     )
       return true
+    if (
+      Array.isArray(anyElm.edges) &&
+      anyElm.edges.some(
+        (edge: any) =>
+          (edge.from_schematic_port_id &&
+            portIds.includes(edge.from_schematic_port_id)) ||
+          (edge.to_schematic_port_id &&
+            portIds.includes(edge.to_schematic_port_id)),
+      )
+    )
+      return true
     return false
   })
 
