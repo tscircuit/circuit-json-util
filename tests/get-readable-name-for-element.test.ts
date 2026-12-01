@@ -117,4 +117,19 @@ test("getReadableNameForElement for pcb_port, pcb_smtpad, and pcb_trace", () => 
   expect(getReadableNameForElement(soup, "pt1")).toBe(
     "trace[.R1 > port.left, .C1 > port.positive]",
   )
+
+  // Missing element ID returns fallback string instead of throwing TypeError
+  expect(getReadableNameForElement(soup, "nonexistent_id")).toBe(
+    "unknown (could not find element with id nonexistent_id)",
+  )
+
+  // Single-entry port_hints falls back to port_hints[0] instead of "undefined"
+  const singleHintSoup = soup.map((el) =>
+    el.type === "source_port" && el.source_port_id === "sp1"
+      ? { ...el, port_hints: ["1"] }
+      : el,
+  )
+  expect(getReadableNameForElement(singleHintSoup, "pt1")).toBe(
+    "trace[.R1 > port.1, .C1 > port.positive]",
+  )
 })

@@ -11,8 +11,8 @@ export const getReadableNameForElement = (
 ): string => {
   if (typeof elm === "string") {
     const elmObj = getElementById(soup, elm)
-    if (!elmObj) `unknown (could not find element with id ${elm})`
-    return getReadableNameForElement(soup, elmObj as any)
+    if (!elmObj) return `unknown (could not find element with id ${elm})`
+    return getReadableNameForElement(soup, elmObj)
   }
   switch (elm.type) {
     case "pcb_port":
