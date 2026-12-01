@@ -36,11 +36,14 @@ export const getReadableNameForPcbPort = (
   }
 
   // Determine the pad number or hint
+  const firstPortHint = sourcePort.port_hints?.[0]
   let padIdentifier: string
-  if (sourcePort?.port_hints && sourcePort.port_hints.length > 0) {
-    padIdentifier = sourcePort.port_hints[0]!
-  } else if (sourcePort.port_hints && sourcePort.port_hints.length > 0) {
-    padIdentifier = sourcePort.port_hints[0]!
+  if (firstPortHint) {
+    padIdentifier = firstPortHint
+  } else if (sourcePort.pin_number !== undefined) {
+    padIdentifier = String(sourcePort.pin_number)
+  } else if (sourcePort.name) {
+    padIdentifier = sourcePort.name
   } else {
     padIdentifier = pcb_port_id
   }
