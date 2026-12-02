@@ -48,12 +48,22 @@ export const repositionPcbGroupTo = (
     groupElements.forEach((elm) => allGroupElements.add(elm))
   }
 
-  // Get all port IDs from elements in the group
-  const portIds = Array.from(allGroupElements)
-    .filter((e) => e.type === "pcb_port")
-    .map((e) => (e as any).pcb_port_id)
+  // Get all port, pad, and plated-hole IDs from elements in the group
+  const portIds = new Set<string>()
+  const smtpadIds = new Set<string>()
+  const platedHoleIds = new Set<string>()
 
-  // Find additional traces that connect to these ports (buildSubtree might miss these)
+  for (const elm of allGroupElements) {
+    if (elm.type === "pcb_port") {
+      portIds.add(elm.pcb_port_id)
+    } else if (elm.type === "pcb_smtpad") {
+      smtpadIds.add(elm.pcb_smtpad_id)
+    } else if (elm.type === "pcb_plated_hole") {
+      platedHoleIds.add(elm.pcb_plated_hole_id)
+    }
+  }
+
+  // Find additional traces that connect to these ports or pads
   const additionalTraces = circuitJson.filter((elm) => {
     if (elm.type !== "pcb_trace") return false
     if (allGroupElements.has(elm)) return false // already included
@@ -61,18 +71,20 @@ export const repositionPcbGroupTo = (
     const anyElm: any = elm
 
     // Check direct port connections
-    if (anyElm.start_pcb_port_id && portIds.includes(anyElm.start_pcb_port_id))
+    if (anyElm.start_pcb_port_id && portIds.has(anyElm.start_pcb_port_id))
       return true
-    if (anyElm.end_pcb_port_id && portIds.includes(anyElm.end_pcb_port_id))
+    if (anyElm.end_pcb_port_id && portIds.has(anyElm.end_pcb_port_id))
       return true
 
-    // Check route point connections
+    // Check route point and through_pad connections
     if (
       Array.isArray(anyElm.route) &&
       anyElm.route.some(
         (pt: any) =>
-          (pt.start_pcb_port_id && portIds.includes(pt.start_pcb_port_id)) ||
-          (pt.end_pcb_port_id && portIds.includes(pt.end_pcb_port_id)),
+          (pt.start_pcb_port_id && portIds.has(pt.start_pcb_port_id)) ||
+          (pt.end_pcb_port_id && portIds.has(pt.end_pcb_port_id)) ||
+          (pt.pcb_smtpad_id && smtpadIds.has(pt.pcb_smtpad_id)) ||
+          (pt.pcb_plated_hole_id && platedHoleIds.has(pt.pcb_plated_hole_id)),
       )
     )
       return true
