@@ -45,9 +45,11 @@ export const repositionSchematicGroupTo = (
     groupElements.forEach((elm) => allGroupElements.add(elm))
   }
 
-  const portIds = Array.from(allGroupElements)
-    .filter((e) => e.type === "schematic_port")
-    .map((e) => (e as any).schematic_port_id)
+  const portIdSet = new Set(
+    Array.from(allGroupElements)
+      .filter((e) => e.type === "schematic_port")
+      .map((e) => (e as any).schematic_port_id),
+  )
 
   const additionalTraces = circuitJson.filter((elm) => {
     if (elm.type !== "schematic_trace") return false
@@ -57,12 +59,12 @@ export const repositionSchematicGroupTo = (
 
     if (
       anyElm.start_schematic_port_id &&
-      portIds.includes(anyElm.start_schematic_port_id)
+      portIdSet.has(anyElm.start_schematic_port_id)
     )
       return true
     if (
       anyElm.end_schematic_port_id &&
-      portIds.includes(anyElm.end_schematic_port_id)
+      portIdSet.has(anyElm.end_schematic_port_id)
     )
       return true
     if (
@@ -70,9 +72,19 @@ export const repositionSchematicGroupTo = (
       anyElm.route.some(
         (pt: any) =>
           (pt.start_schematic_port_id &&
-            portIds.includes(pt.start_schematic_port_id)) ||
-          (pt.end_schematic_port_id &&
-            portIds.includes(pt.end_schematic_port_id)),
+            portIdSet.has(pt.start_schematic_port_id)) ||
+          (pt.end_schematic_port_id && portIdSet.has(pt.end_schematic_port_id)),
+      )
+    )
+      return true
+    if (
+      Array.isArray(anyElm.edges) &&
+      anyElm.edges.some(
+        (edge: any) =>
+          (edge.from_schematic_port_id &&
+            portIdSet.has(edge.from_schematic_port_id)) ||
+          (edge.to_schematic_port_id &&
+            portIdSet.has(edge.to_schematic_port_id)),
       )
     )
       return true
