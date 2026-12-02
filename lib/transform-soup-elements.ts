@@ -479,10 +479,20 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
     elm.center = applyToPoint(matrix, elm.center)
     elm.ccw_rotation = getTransformedRectRotation(elm.ccw_rotation ?? 0, matrix)
   } else if (
+    elm.type === "pcb_silkscreen_pill" ||
+    elm.type === "pcb_silkscreen_oval"
+  ) {
+    elm.center = applyToPoint(matrix, elm.center)
+    // Both shapes carry an optional ccw_rotation; composing it keeps the
+    // silkscreen outline aligned with a rotated component instead of leaving
+    // it at its pre-transform angle.
+    elm.ccw_rotation = getTransformedRectRotation(
+      elm.ccw_rotation ?? 0,
+      matrix,
+    )
+  } else if (
     elm.type === "pcb_silkscreen_circle" ||
     elm.type === "pcb_silkscreen_rect" ||
-    elm.type === "pcb_silkscreen_pill" ||
-    elm.type === "pcb_silkscreen_oval" ||
     elm.type === "pcb_note_rect" ||
     elm.type === "pcb_courtyard_circle"
   ) {
