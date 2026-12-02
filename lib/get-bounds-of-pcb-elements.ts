@@ -93,18 +93,29 @@ const getRotatedPillBounds = (
   width: number,
   height: number,
   rotationDegrees: number,
+  cornerRadius?: number,
 ) => {
-  const radius = Math.min(width, height) / 2
-  const halfLineLength = Math.max(width, height) / 2 - radius
+  const radius = Math.max(
+    0,
+    Math.min(
+      cornerRadius ?? Math.min(width, height) / 2,
+      width / 2,
+      height / 2,
+    ),
+  )
+  const halfCoreWidth = width / 2 - radius
+  const halfCoreHeight = height / 2 - radius
   const theta = (rotationDegrees * Math.PI) / 180
-  const axis =
-    width >= height ? { x: halfLineLength, y: 0 } : { x: 0, y: halfLineLength }
-  const rotatedAxis = {
-    x: axis.x * Math.cos(theta) - axis.y * Math.sin(theta),
-    y: axis.x * Math.sin(theta) + axis.y * Math.cos(theta),
-  }
-  const halfWidth = Math.abs(rotatedAxis.x) + radius
-  const halfHeight = Math.abs(rotatedAxis.y) + radius
+  const cosTheta = Math.cos(theta)
+  const sinTheta = Math.sin(theta)
+  const halfWidth =
+    Math.abs(halfCoreWidth * cosTheta) +
+    Math.abs(halfCoreHeight * sinTheta) +
+    radius
+  const halfHeight =
+    Math.abs(halfCoreWidth * sinTheta) +
+    Math.abs(halfCoreHeight * cosTheta) +
+    radius
 
   return {
     minX: x - halfWidth,
@@ -312,8 +323,27 @@ export const getPcbElementBounds = (
     rotation = elm.ccw_rotation
   }
 
+  const isPillShape =
+    elm.type === "pcb_silkscreen_pill" ||
+    elm.type === "pcb_courtyard_pill" ||
+    ("shape" in elm && (elm.shape === "pill" || elm.shape === "rotated_pill"))
+
   if (centerX !== undefined && centerY !== undefined) {
     if (width !== undefined && height !== undefined) {
+      if (isPillShape) {
+        const pillRadius =
+          "radius" in elm && typeof elm.radius === "number"
+            ? elm.radius
+            : undefined
+        return getRotatedPillBounds(
+          centerX,
+          centerY,
+          width,
+          height,
+          rotation,
+          pillRadius,
+        )
+      }
       return rotation
         ? getRotatedRectBounds(centerX, centerY, width, height, rotation)
         : {
