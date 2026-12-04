@@ -53,6 +53,9 @@ It reduces the amount of code to retrieve or join elements from circuit json, it
 | `computeClearanceBetweenElements` | [`lib/compute-clearance-between-elements.ts`](./lib/compute-clearance-between-elements.ts) | Computes the minimum edge-to-edge clearance between two circuit elements using geometric decomposition. |
 | `computeGapBetweenCopper` | [`lib/compute-gap-between-copper.ts`](./lib/compute-gap-between-copper.ts) | Computes the minimum copper-to-copper gap between two circuit elements by decomposing them into primitive shapes. |
 | `analyzePcbPin1Location` | [`lib/analyze-pcb-pin1-location.ts`](./lib/analyze-pcb-pin1-location.ts) | Infers a semantic pin 1 location from PCB pad geometry and numeric port hints. |
+| `getPcbComponentPin1Location` | [`lib/get-pcb-component-pin1-location.ts`](./lib/get-pcb-component-pin1-location.ts) | Recovers a canonical authored pin-1 frame from placed pads on either layer. |
+| `populatePartOrientationMetadata` | [`lib/populate-part-orientation-metadata.ts`](./lib/populate-part-orientation-metadata.ts) | Prepares orientation metadata for existing Circuit JSON using an injected parts engine. |
+| `convertCircuitJsonToPickAndPlaceRows` | [`lib/convert-circuit-json-to-pick-and-place-rows.ts`](./lib/convert-circuit-json-to-pick-and-place-rows.ts) | Prepares placement rows, including supplier angle conventions and diagnostics. |
 | `categorizeErrorOrWarning` | [`lib/categorize-error-or-warning.ts`](./lib/categorize-error-or-warning.ts) | Categorizes DRC error/warning types into `"netlist"`, `"pin_specification"`, `"placement"`, `"routing"`, `"source"`, or `"unknown"`. |
 | `getPourPolygon` | [`lib/copper-geometry.ts`](./lib/copper-geometry.ts) | Converts rectangular, polygon, or BRep pours into copper polygons, preserving cutouts and bulge arcs. |
 | `getSmtPadPolygon` | [`lib/copper-geometry.ts`](./lib/copper-geometry.ts) | Converts SMT pad outlines into copper polygons. |
@@ -228,3 +231,41 @@ console.log(gap) // 1
 ```
 
 Currently supported decomposition targets include `pcb_smtpad` (circle/rect/polygon), `pcb_trace` wire segments, `pcb_via`, and `pcb_plated_hole`.
+
+## Pick-and-place preparation
+
+```ts
+import {
+  convertCircuitJsonToPickAndPlaceRows,
+  populatePartOrientationMetadata,
+} from "@tscircuit/circuit-json-util"
+
+// Needed for existing JSON whose authored or supplier metadata is missing/stale.
+const prepared = await populatePartOrientationMetadata(circuitJson, {
+  partsEngine,
+  platformFetch: fetch,
+  supplier: "jlcpcb",
+})
+const rows = convertCircuitJsonToPickAndPlaceRows(prepared, {
+  supplier: "jlcpcb",
+  onRotationWarning: ({ message }) => console.warn(message),
+})
+```
+
+Row preparation is synchronous and never fetches supplier data. Metadata preparation
+is separate and uses the caller's parts engine; both leave the input unchanged.
+Rows use footprint origins when present, exclude do-not-place parts, test points
+and bare mounting holes, and optionally flip placement Y coordinates.
+
+The Circuit JSON board rotation stays unchanged. JLCPCB bottom rows use the
+component-side angle `normalize(-rotation)` before applying the authored/supplier
+pin-1 frame difference. Top rows retain the board angle. Independently supplied
+finite factory offsets are applied separately; missing factory data stays unknown.
+No supplier conventions are applied unless a supplier is selected.
+
+`requireSupplierRotation` rejects unresolved CAD alignment. `onRotationWarning`
+receives structured diagnostics, including an unknown factory zero for
+orientation-sensitive parts. Without a callback, unresolved CAD alignment logs a
+warning. Send prepared rows to a CSV serializer such as
+`convertPickAndPlaceRowsToCsv` from `circuit-json-to-pnp-csv`; serialization must
+preserve their angles verbatim.

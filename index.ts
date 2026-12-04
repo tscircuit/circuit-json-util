@@ -39,3 +39,7 @@ export * from "./lib/categorize-error-or-warning"
 
 export * from "./lib/copper-geometry"
 export * from "./lib/convert-schematic-length-unit"
+
+export * from "./lib/convert-circuit-json-to-pick-and-place-rows"
+export * from "./lib/populate-part-orientation-metadata"
+export * from "./lib/get-pcb-component-pin1-location"
