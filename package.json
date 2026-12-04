@@ -7,9 +7,7 @@
     "url": "https://github.com/tscircuit/circuit-json-util.git"
   },
   "description": "Utility library for working with tscircuit circuit json",
-  "files": [
-    "dist"
-  ],
+  "files": ["dist"],
   "main": "dist/index.js",
   "scripts": {
     "test": "bun test",
@@ -32,16 +30,17 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@types/bun": "^1.2.9",
     "bun-match-svg": "^0.0.15",
-    "circuit-json": "0.0.564",
+    "circuit-json": "https://pkg.pr.new/circuit-json@dc0d5ca",
     "circuit-to-svg": "^0.0.413",
     "esbuild": "^0.20.2",
     "esbuild-register": "^3.5.0",
     "graphics-debug": "^0.0.95",
     "transformation-matrix": "^2.16.1",
-    "tscircuit": "^0.0.2202",
+    "tscircuit": "^0.0.3313",
     "tsup": "^8.0.2",
     "typescript": "^5.4.5",
-    "zod": "^3.23.6"
+    "zod": "^3.23.6",
+    "@tscircuit/soup-util": "^0.0.41"
   },
   "dependencies": {
     "parsel-js": "^1.1.2",
