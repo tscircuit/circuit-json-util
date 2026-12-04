@@ -19,7 +19,7 @@
     // We are not transpiling, so preserve our source code and do not emit files
     "module": "ESNext",
     "noEmit": true,
-    "lib": ["es2022"],
+    "lib": ["es2023"],
     "paths": {
       "lib/*": ["lib/*"]
     }

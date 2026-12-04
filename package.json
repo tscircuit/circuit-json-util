@@ -36,7 +36,7 @@
     "esbuild-register": "^3.5.0",
     "graphics-debug": "^0.0.95",
     "transformation-matrix": "^2.16.1",
-    "tscircuit": "^0.0.2202",
+    "tscircuit": "^0.0.3313",
     "tsup": "^8.0.2",
     "typescript": "^5.4.5",
     "zod": "^3.23.6"
