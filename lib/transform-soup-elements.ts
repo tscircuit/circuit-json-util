@@ -378,10 +378,7 @@ const transformPcbSoldermaskOpening = (
   return opening
 }
 
-export const transformPCBElement = (
-  elm: AnyCircuitElement,
-  matrix: Matrix,
-): AnyCircuitElement => {
+export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
   if (elm.type === "pcb_copper_pour" && elm.shape === "brep") {
     elm.brep_shape = transformBrepShape(elm.brep_shape, matrix)
     return elm
@@ -495,11 +492,6 @@ export const transformPCBElement = (
     if (elm.footprint_origin) {
       elm.footprint_origin = applyToPoint(matrix, elm.footprint_origin)
     }
-    if (elm.body_outline) {
-      elm.body_outline = elm.body_outline.map((point) =>
-        applyToPoint(matrix, point),
-      )
-    }
     elm.rotation = elm.rotation + rotationDegrees
     elm.rotation = elm.rotation % 360
     if (elm.cable_insertion_center) {
@@ -584,7 +576,7 @@ export const transformPCBElement = (
 export const transformPCBElements = (
   elms: AnyCircuitElement[],
   matrix: Matrix,
-): AnyCircuitElement[] => {
+) => {
   const tsr = decomposeTSR(matrix)
   const quarterTurns = getQuarterTurns(tsr.rotation.angle)
   const flipPadWidthHeight = Math.abs(quarterTurns) % 2 === 1
