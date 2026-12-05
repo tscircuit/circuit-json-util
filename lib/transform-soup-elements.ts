@@ -93,7 +93,7 @@ export const transformInsertionDirection = (
 export const transformSchematicElement = (
   elm: AnyCircuitElement,
   matrix: Matrix,
-): AnyCircuitElement => {
+) => {
   if (elm.type === "schematic_component") {
     // TODO handle rotation
     elm.center = applyToPoint(matrix, elm.center)
@@ -151,7 +151,7 @@ export const transformSchematicElement = (
 export const transformSchematicElements = (
   elms: AnyCircuitElement[],
   matrix: Matrix,
-): AnyCircuitElement[] => {
+) => {
   return elms.map((elm) => transformSchematicElement(elm, matrix))
 }
 
