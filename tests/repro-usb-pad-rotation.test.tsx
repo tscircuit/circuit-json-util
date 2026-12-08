@@ -5,7 +5,7 @@ import { Circuit } from "tscircuit"
 import { computeGapBetweenCopper, transformPCBElements } from "../index"
 
 // D− and D+ on a TYPE-C-31-M-12 connector, rounded to the nominal dimensions.
-async function rotatePads(...angles: number[]) {
+async function rotatePads(ccwAnglesInDegrees: number[]) {
   const circuit = new Circuit()
   circuit.add(
     <board width={5} height={5} routingDisabled>
@@ -34,24 +34,29 @@ async function rotatePads(...angles: number[]) {
   )
   await circuit.renderUntilSettled()
   const pads = circuit.getCircuitJson().filter((e) => e.type === "pcb_smtpad")
-  for (const angle of angles) transformPCBElements(pads, rotateDEG(angle))
+  for (const ccwRotationDegrees of ccwAnglesInDegrees) {
+    transformPCBElements(pads, rotateDEG(ccwRotationDegrees))
+  }
   return pads
 }
 
 test("USB pads after 90° (left) and 45° twice (right)", async () => {
-  const single = await rotatePads(90)
-  const repeated = await rotatePads(45, 45)
-  transformPCBElements(repeated, translate(2.5, 0))
-  const svg = convertCircuitJsonToPcbSvg([...single, ...repeated])
+  const singleRotationPads = await rotatePads([90])
+  const repeatedRotationPads = await rotatePads([45, 45])
+  transformPCBElements(repeatedRotationPads, translate(2.5, 0))
+  const svg = convertCircuitJsonToPcbSvg([
+    ...singleRotationPads,
+    ...repeatedRotationPads,
+  ])
   await expect(svg).toMatchSvgSnapshot(import.meta.path)
 })
 
 test("two 45° rotations preserve the gap between USB data pads", async () => {
-  const [dm, dp] = await rotatePads(45, 45)
-  expect(computeGapBetweenCopper(dm!, dp!)).toBeCloseTo(0.2)
+  const [dmPad, dpPad] = await rotatePads([45, 45])
+  expect(computeGapBetweenCopper(dmPad!, dpPad!)).toBeCloseTo(0.2)
 })
 
 test("the USB pad gap is measurable at 45°", async () => {
-  const [dm, dp] = await rotatePads(45)
-  expect(computeGapBetweenCopper(dm!, dp!)).toBeCloseTo(0.2)
+  const [dmPad, dpPad] = await rotatePads([45])
+  expect(computeGapBetweenCopper(dmPad!, dpPad!)).toBeCloseTo(0.2)
 })

@@ -304,45 +304,50 @@ const transformHoleOrientation = (
 }
 
 const transformRectOrPill = (
-  pad: Extract<
+  elm: Extract<
     AnyCircuitElement,
     {
       type: "pcb_smtpad" | "pcb_solder_paste"
       shape: "rect" | "rotated_rect" | "pill" | "rotated_pill"
     }
   >,
-  matrix: Matrix,
+  sourceToTargetTransform: Matrix,
 ) => {
-  const center = applyToPoint(matrix, { x: pad.x, y: pad.y })
-  pad.x = center.x
-  pad.y = center.y
-  const isPill = pad.shape === "pill" || pad.shape === "rotated_pill"
-  const rotation = getTransformedRectRotation(
-    "ccw_rotation" in pad ? pad.ccw_rotation : 0,
-    matrix,
+  const center = applyToPoint(sourceToTargetTransform, { x: elm.x, y: elm.y })
+  elm.x = center.x
+  elm.y = center.y
+  const isPill = elm.shape === "pill" || elm.shape === "rotated_pill"
+  const ccwRotationDegrees = getTransformedRectRotation(
+    "ccw_rotation" in elm ? elm.ccw_rotation : 0,
+    sourceToTargetTransform,
   )
-  // Preserve explicitly rotated SMT pads when the placement keeps the axes aligned.
-  const axesAligned = Math.abs(matrix.a) < 1e-8 || Math.abs(matrix.b) < 1e-8
-  if (pad.type === "pcb_smtpad" && "ccw_rotation" in pad && axesAligned) {
-    pad.ccw_rotation = rotation
-    return pad
+  // Keep the explicit shape and local dimensions when moving or quarter-turning a rotated pad.
+  const { a, b } = sourceToTargetTransform
+  const preservesAxisAlignment = Math.abs(a) < 1e-8 || Math.abs(b) < 1e-8
+  if (
+    elm.type === "pcb_smtpad" &&
+    "ccw_rotation" in elm &&
+    preservesAxisAlignment
+  ) {
+    elm.ccw_rotation = ccwRotationDegrees
+    return elm
   }
 
-  const quarterTurns = Math.round(rotation / 90)
-  // Exact quarter turns stay axis-aligned; other angles retain local dimensions.
-  if (Math.abs(rotation - quarterTurns * 90) < 1e-8) {
+  const quarterTurns = Math.round(ccwRotationDegrees / 90)
+  // Only quarter turns can be represented by swapping the local dimensions.
+  if (Math.abs(ccwRotationDegrees - quarterTurns * 90) < 1e-8) {
     if (Math.abs(quarterTurns) % 2 === 1) {
-      ;[pad.width, pad.height] = [pad.height, pad.width]
+      ;[elm.width, elm.height] = [elm.height, elm.width]
     }
-    Object.assign(pad, { shape: isPill ? "pill" : "rect" })
-    Reflect.deleteProperty(pad, "ccw_rotation")
+    Object.assign(elm, { shape: isPill ? "pill" : "rect" })
+    Reflect.deleteProperty(elm, "ccw_rotation")
   } else {
-    Object.assign(pad, {
+    Object.assign(elm, {
       shape: isPill ? "rotated_pill" : "rotated_rect",
-      ccw_rotation: rotation,
+      ccw_rotation: ccwRotationDegrees,
     })
   }
-  return pad
+  return elm
 }
 
 /**
