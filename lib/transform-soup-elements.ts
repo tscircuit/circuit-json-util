@@ -4,10 +4,6 @@ import type {
   PcbHole,
   PcbHoleWithPolygonPad,
   PcbPlatedHole,
-  PcbSolderPastePill,
-  PcbSolderPasteRect,
-  PcbSolderPasteRotatedPill,
-  PcbSolderPasteRotatedRect,
   PcbSoldermaskOpening,
 } from "circuit-json"
 import {
@@ -307,38 +303,51 @@ const transformHoleOrientation = (
   }
 }
 
-const transformPcbSolderPasteRectOrPill = (
-  paste:
-    | PcbSolderPasteRect
-    | PcbSolderPasteRotatedRect
-    | PcbSolderPastePill
-    | PcbSolderPasteRotatedPill,
-  matrix: Matrix,
-) => {
-  const center = applyToPoint(matrix, { x: paste.x, y: paste.y })
-  paste.x = center.x
-  paste.y = center.y
-  const isPill = paste.shape === "pill" || paste.shape === "rotated_pill"
-  const rotation = getTransformedRectRotation(
-    "ccw_rotation" in paste ? paste.ccw_rotation : 0,
-    matrix,
-  )
-  const quarterTurns = Math.round(rotation / 90)
-
-  // Exact quarter turns stay axis-aligned; other angles retain local dimensions.
-  if (Math.abs(rotation - quarterTurns * 90) < 1e-8) {
-    if (Math.abs(quarterTurns) % 2 === 1) {
-      ;[paste.width, paste.height] = [paste.height, paste.width]
+const transformRectOrPill = (
+  elm: Extract<
+    AnyCircuitElement,
+    {
+      type: "pcb_smtpad" | "pcb_solder_paste"
+      shape: "rect" | "rotated_rect" | "pill" | "rotated_pill"
     }
-    Object.assign(paste, { shape: isPill ? "pill" : "rect" })
-    Reflect.deleteProperty(paste, "ccw_rotation")
+  >,
+  sourceToTargetTransform: Matrix,
+) => {
+  const center = applyToPoint(sourceToTargetTransform, { x: elm.x, y: elm.y })
+  elm.x = center.x
+  elm.y = center.y
+  const isPill = elm.shape === "pill" || elm.shape === "rotated_pill"
+  const ccwRotationDegrees = getTransformedRectRotation(
+    "ccw_rotation" in elm ? elm.ccw_rotation : 0,
+    sourceToTargetTransform,
+  )
+  // Keep the explicit shape and local dimensions when moving or quarter-turning a rotated pad.
+  const { a, b } = sourceToTargetTransform
+  const preservesAxisAlignment = Math.abs(a) < 1e-8 || Math.abs(b) < 1e-8
+  if (
+    elm.type === "pcb_smtpad" &&
+    "ccw_rotation" in elm &&
+    preservesAxisAlignment
+  ) {
+    elm.ccw_rotation = ccwRotationDegrees
+    return elm
+  }
+
+  const quarterTurns = Math.round(ccwRotationDegrees / 90)
+  // Only quarter turns can be represented by swapping the local dimensions.
+  if (Math.abs(ccwRotationDegrees - quarterTurns * 90) < 1e-8) {
+    if (Math.abs(quarterTurns) % 2 === 1) {
+      ;[elm.width, elm.height] = [elm.height, elm.width]
+    }
+    Object.assign(elm, { shape: isPill ? "pill" : "rect" })
+    Reflect.deleteProperty(elm, "ccw_rotation")
   } else {
-    Object.assign(paste, {
+    Object.assign(elm, {
       shape: isPill ? "rotated_pill" : "rotated_rect",
-      ccw_rotation: rotation,
+      ccw_rotation: ccwRotationDegrees,
     })
   }
-  return paste
+  return elm
 }
 
 /**
@@ -402,13 +411,13 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
     return transformPcbSoldermaskOpening(elm, matrix)
   }
   if (
-    elm.type === "pcb_solder_paste" &&
+    (elm.type === "pcb_smtpad" || elm.type === "pcb_solder_paste") &&
     (elm.shape === "rect" ||
       elm.shape === "rotated_rect" ||
       elm.shape === "pill" ||
       elm.shape === "rotated_pill")
   ) {
-    return transformPcbSolderPasteRectOrPill(elm, matrix)
+    return transformRectOrPill(elm, matrix)
   }
   // Polygon vertices are board-world points in mm (+X right, +Y up), not centers.
   if (
@@ -442,13 +451,6 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
     })
     elm.x = x
     elm.y = y
-    if (
-      elm.type === "pcb_smtpad" &&
-      (elm.shape === "rotated_rect" || elm.shape === "rotated_pill")
-    ) {
-      elm.ccw_rotation = getTransformedRectRotation(elm.ccw_rotation, matrix)
-    }
-    // Rect and pill paste returned above, so only holes reach this.
     if (elm.type === "pcb_plated_hole" || elm.type === "pcb_hole") {
       transformHoleOrientation(elm, matrix)
     }
@@ -577,20 +579,5 @@ export const transformPCBElements = (
   elms: AnyCircuitElement[],
   matrix: Matrix,
 ) => {
-  const tsr = decomposeTSR(matrix)
-  const quarterTurns = getQuarterTurns(tsr.rotation.angle)
-  const flipPadWidthHeight = Math.abs(quarterTurns) % 2 === 1
-  let transformedElms = elms.map((elm) => transformPCBElement(elm, matrix))
-  if (flipPadWidthHeight) {
-    transformedElms = transformedElms.map((elm) => {
-      if (
-        elm.type === "pcb_smtpad" &&
-        (elm.shape === "rect" || elm.shape === "pill")
-      ) {
-        ;[elm.width, elm.height] = [elm.height, elm.width]
-      }
-      return elm
-    })
-  }
-  return transformedElms
+  return elms.map((elm) => transformPCBElement(elm, matrix))
 }

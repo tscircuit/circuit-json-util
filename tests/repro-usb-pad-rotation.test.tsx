@@ -51,10 +51,12 @@ test("USB pads after 90° (left) and 45° twice (right)", async () => {
   await expect(svg).toMatchSvgSnapshot(import.meta.path)
 })
 
-test.failing(
-  "two 45° rotations preserve the gap between USB data pads",
-  async () => {
-    const [dmPad, dpPad] = await rotatePads([45, 45])
-    expect(computeGapBetweenCopper(dmPad!, dpPad!)).toBeCloseTo(0.2)
-  },
-)
+test("two 45° rotations preserve the gap between USB data pads", async () => {
+  const [dmPad, dpPad] = await rotatePads([45, 45])
+  expect(computeGapBetweenCopper(dmPad!, dpPad!)).toBeCloseTo(0.2)
+})
+
+test("the USB pad gap is measurable at 45°", async () => {
+  const [dmPad, dpPad] = await rotatePads([45])
+  expect(computeGapBetweenCopper(dmPad!, dpPad!)).toBeCloseTo(0.2)
+})

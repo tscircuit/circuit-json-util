@@ -473,3 +473,21 @@ test("transformPCBElements moves pcb_silkscreen_pill and pcb_silkscreen_oval cen
   expect((elms[0] as any).center).toEqual({ x: 6, y: 12 })
   expect((elms[1] as any).center).toEqual({ x: 8, y: 14 })
 })
+
+test("moving a rotated pill preserves its explicit rotation and dimensions", () => {
+  const pad = {
+    type: "pcb_smtpad",
+    pcb_smtpad_id: "pad1",
+    layer: "top",
+    shape: "rotated_pill",
+    x: 0,
+    y: 0,
+    width: 1.5,
+    height: 0.3,
+    radius: 0.15,
+    ccw_rotation: 90,
+  } as const
+
+  const moved = transformPCBElements([{ ...pad }], translate(2, 3))
+  expect(moved).toEqual([{ ...pad, x: 2, y: 3 }])
+})
