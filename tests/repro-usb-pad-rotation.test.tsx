@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { convertCircuitJsonToPcbSvg } from "circuit-to-svg"
 import { rotateDEG, translate } from "transformation-matrix"
 import { Circuit } from "tscircuit"
-import { getSmtPadPolygon, transformPCBElements } from "../index"
+import { computeGapBetweenCopper, transformPCBElements } from "../index"
 
 // D− and D+ on a TYPE-C-31-M-12 connector, rounded to the nominal dimensions.
 async function rotatePads(...angles: number[]) {
@@ -50,7 +50,6 @@ test.failing(
   "two 45° rotations preserve the gap between USB data pads",
   async () => {
     const [dm, dp] = await rotatePads(45, 45)
-    const gap = getSmtPadPolygon(dp!).box.ymin - getSmtPadPolygon(dm!).box.ymax
-    expect(gap).toBeCloseTo(0.2)
+    expect(computeGapBetweenCopper(dm!, dp!)).toBeCloseTo(0.2)
   },
 )
