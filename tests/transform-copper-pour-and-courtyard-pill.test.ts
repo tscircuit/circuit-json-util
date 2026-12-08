@@ -60,9 +60,11 @@ test("transforms polygon pcb_copper_pour points", () => {
   ]
 
   for (let i = 0; i < pour.points.length; i++) {
-    const expected = applyToPoint(matrix, pour.points[i])
-    expect(result.points[i].x).toBeCloseTo(expected.x, 6)
-    expect(result.points[i].y).toBeCloseTo(expected.y, 6)
+    const point = pour.points[i]!
+    const resultPoint = result.points[i]!
+    const expected = applyToPoint(matrix, point)
+    expect(resultPoint.x).toBeCloseTo(expected.x, 6)
+    expect(resultPoint.y).toBeCloseTo(expected.y, 6)
   }
 })
 
@@ -76,6 +78,7 @@ test("transforms pcb_copper_text anchor_position and ccw_rotation", () => {
     font_size: 1,
     text: "GND",
     anchor_position: { x: 1, y: 2 },
+    anchor_alignment: "center",
     ccw_rotation: 30,
   }
 
