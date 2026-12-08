@@ -321,8 +321,14 @@ const transformRectOrPill = (
     "ccw_rotation" in pad ? pad.ccw_rotation : 0,
     matrix,
   )
-  const quarterTurns = Math.round(rotation / 90)
+  // Preserve explicitly rotated SMT pads when the placement keeps the axes aligned.
+  const axesAligned = Math.abs(matrix.a) < 1e-8 || Math.abs(matrix.b) < 1e-8
+  if (pad.type === "pcb_smtpad" && "ccw_rotation" in pad && axesAligned) {
+    pad.ccw_rotation = rotation
+    return pad
+  }
 
+  const quarterTurns = Math.round(rotation / 90)
   // Exact quarter turns stay axis-aligned; other angles retain local dimensions.
   if (Math.abs(rotation - quarterTurns * 90) < 1e-8) {
     if (Math.abs(quarterTurns) % 2 === 1) {

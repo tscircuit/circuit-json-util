@@ -50,3 +50,8 @@ test("two 45° rotations preserve the gap between USB data pads", async () => {
   const [dm, dp] = await rotatePads(45, 45)
   expect(computeGapBetweenCopper(dm!, dp!)).toBeCloseTo(0.2)
 })
+
+test("the USB pad gap is measurable at 45°", async () => {
+  const [dm, dp] = await rotatePads(45)
+  expect(computeGapBetweenCopper(dm!, dp!)).toBeCloseTo(0.2)
+})
