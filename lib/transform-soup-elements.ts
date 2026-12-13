@@ -379,8 +379,15 @@ const transformPcbSoldermaskOpening = (
 }
 
 export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
-  if (elm.type === "pcb_copper_pour" && elm.shape === "brep") {
-    elm.brep_shape = transformBrepShape(elm.brep_shape, matrix)
+  if (elm.type === "pcb_copper_pour") {
+    if (elm.shape === "brep") {
+      elm.brep_shape = transformBrepShape(elm.brep_shape, matrix)
+    } else if (elm.shape === "polygon") {
+      elm.points = elm.points.map((point) => applyToPoint(matrix, point))
+    } else if (elm.shape === "rect") {
+      elm.center = applyToPoint(matrix, elm.center)
+      elm.rotation = getTransformedRectRotation(elm.rotation ?? 0, matrix)
+    }
     return elm
   }
   // Cutout centers and vertices are board-world points in mm (+X right, +Y up).
@@ -475,9 +482,17 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
     if (elm.anchor_position) {
       elm.anchor_position = applyToPoint(matrix, elm.anchor_position)
     }
+    const textTransform = compose(matrix, rotateDEG(elm.ccw_rotation ?? 0))
+    elm.ccw_rotation =
+      (Math.atan2(textTransform.b, textTransform.a) * 180) / Math.PI
   } else if (elm.type === "pcb_courtyard_rect") {
     elm.center = applyToPoint(matrix, elm.center)
     elm.ccw_rotation = getTransformedRectRotation(elm.ccw_rotation ?? 0, matrix)
+  } else if (elm.type === "pcb_courtyard_pill") {
+    elm.center = applyToPoint(matrix, elm.center)
+    if (flipPadWidthHeight) {
+      ;[elm.width, elm.height] = [elm.height, elm.width]
+    }
   } else if (
     elm.type === "pcb_silkscreen_circle" ||
     elm.type === "pcb_silkscreen_rect" ||
