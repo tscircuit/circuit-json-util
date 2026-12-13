@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test"
 import type {
+  AnyCircuitElement,
   PcbCopperPourPolygon,
   PcbCopperPourRect,
   PcbCopperText,
   PcbCourtyardPill,
 } from "circuit-json"
+import { convertCircuitJsonToPcbSvg } from "circuit-to-svg"
 import {
   applyToPoint,
   compose,
@@ -127,4 +129,78 @@ test("transforms pcb_courtyard_pill center and swaps dimensions on odd quarter-t
   expect(rotated.width).toBe(3)
   expect(rotated.height).toBe(8)
   expect(rotated.radius).toBe(1.5)
+})
+
+test("renders transformed copper pours, copper text, and courtyard pill visually", async () => {
+  const board: AnyCircuitElement[] = [
+    {
+      type: "pcb_board",
+      pcb_board_id: "pcb_board_1",
+      center: { x: 0, y: 0 },
+      width: 30,
+      height: 30,
+      thickness: 1.6,
+      num_layers: 2,
+      material: "fr4",
+    },
+    {
+      type: "pcb_copper_pour",
+      pcb_copper_pour_id: "pour_rect_vis",
+      shape: "rect",
+      layer: "top",
+      covered_with_solder_mask: true,
+      center: { x: -6, y: 4 },
+      width: 6,
+      height: 3,
+      rotation: 15,
+    },
+    {
+      type: "pcb_copper_pour",
+      pcb_copper_pour_id: "pour_poly_vis",
+      shape: "polygon",
+      layer: "top",
+      covered_with_solder_mask: true,
+      points: [
+        { x: 2, y: 2 },
+        { x: 8, y: 2 },
+        { x: 6, y: 6 },
+      ],
+    },
+    {
+      type: "pcb_copper_text",
+      pcb_copper_text_id: "ct_vis",
+      pcb_component_id: "pc_1",
+      layer: "top",
+      font: "tscircuit2024",
+      font_size: 1.5,
+      text: "GND",
+      anchor_position: { x: -5, y: -5 },
+      anchor_alignment: "center",
+      ccw_rotation: 30,
+    },
+    {
+      type: "pcb_courtyard_pill",
+      pcb_courtyard_pill_id: "cp_vis",
+      pcb_component_id: "pc_1",
+      layer: "top",
+      center: { x: 5, y: -5 },
+      width: 8,
+      height: 3,
+      radius: 1.5,
+    },
+  ]
+
+  await expect(
+    convertCircuitJsonToPcbSvg(board, { showCourtyards: true }),
+  ).toMatchSvgSnapshot(import.meta.path, "original")
+
+  const transform = compose(translate(2, -1), rotateDEG(90))
+  const transformed: AnyCircuitElement[] = [
+    board[0]!,
+    ...transformPCBElements(structuredClone(board.slice(1)), transform),
+  ]
+
+  await expect(
+    convertCircuitJsonToPcbSvg(transformed, { showCourtyards: true }),
+  ).toMatchSvgSnapshot(import.meta.path, "transformed")
 })
