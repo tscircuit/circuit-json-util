@@ -27,7 +27,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.2",
-    "@tscircuit/miniflex": "^0.0.4",
     "@types/bun": "^1.2.9",
     "bun-match-svg": "^0.0.15",
     "circuit-json": "https://pkg.pr.new/circuit-json@5c6d4f967d929d8278bbc11f2261c34bbb0ee9f6",
@@ -43,7 +42,8 @@
   },
   "dependencies": {
     "parsel-js": "^1.1.2",
-    "@flatten-js/core": "^1.6.14"
+    "@flatten-js/core": "^1.6.14",
+    "@tscircuit/miniflex": "^0.0.4"
   },
   "overrides": {
     "circuit-json": "https://pkg.pr.new/circuit-json@5c6d4f967d929d8278bbc11f2261c34bbb0ee9f6"
