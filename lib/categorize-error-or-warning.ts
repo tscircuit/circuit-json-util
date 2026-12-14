@@ -13,6 +13,7 @@ type DrcLike = {
 }
 
 const NETLIST_TYPES = new Set([
+  "source_firmware_compatibility_error",
   "source_pin_must_be_connected_error",
   "source_trace_not_connected_error",
 ])
