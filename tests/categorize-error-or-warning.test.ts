@@ -24,6 +24,26 @@ test("categorizeErrorOrWarning categorizes known DRC error/warning types", () =>
     "pin_specification",
   )
 
+  expect(categorizeErrorOrWarning("pcb_pad_trace_clearance_error")).toBe(
+    "routing",
+  )
+  expect(categorizeErrorOrWarning("pcb_via_trace_clearance_error")).toBe(
+    "routing",
+  )
+  expect(categorizeErrorOrWarning("pcb_trace_too_long_error")).toBe("routing")
+  expect(categorizeErrorOrWarning("pcb_trace_warning")).toBe("routing")
+  expect(categorizeErrorOrWarning("pcb_trace_style_warning")).toBe("routing")
+  expect(categorizeErrorOrWarning("pcb_bus_length_skew_error")).toBe("routing")
+  expect(categorizeErrorOrWarning("pcb_bus_routing_constraint_error")).toBe(
+    "routing",
+  )
+  expect(categorizeErrorOrWarning("pcb_bus_routing_constraint_warning")).toBe(
+    "routing",
+  )
+  expect(categorizeErrorOrWarning("pcb_copper_pour_isolated_warning")).toBe(
+    "routing",
+  )
+
   expect(categorizeErrorOrWarning("pcb_placement_error")).toBe("placement")
   expect(categorizeErrorOrWarning("pcb_component_outside_board_error")).toBe(
     "placement",
