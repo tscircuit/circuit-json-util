@@ -1,7 +1,7 @@
 const CIRCUIT_JSON_ID_PATTERN =
   /\b(?:pcb|source|schematic|subcircuit)_[a-z0-9_]+\b/i
 
-export const containsCircuitJsonId = (message: string): boolean =>
+const containsCircuitJsonId = (message: string): boolean =>
   CIRCUIT_JSON_ID_PATTERN.test(message)
 
 /** Keep generated record identifiers out of diagnostics, including IDs copied into name fields. */
