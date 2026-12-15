@@ -39,7 +39,6 @@ export * from "./lib/categorize-error-or-warning"
 
 export * from "./lib/copper-geometry"
 export * from "./lib/convert-schematic-length-unit"
-export * from "./lib/merge-source-pin-attributes"
 export * from "./lib/get-unpopulated-source-component-ids"
 export * from "./lib/readable-name-functions/get-readable-circuit-name"
 export * from "./lib/find-source-port-by-pin-reference"
