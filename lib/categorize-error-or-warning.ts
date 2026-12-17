@@ -36,6 +36,15 @@ const ROUTING_TYPES = new Set([
   "pcb_trace_missing_error",
   "pcb_trace_error",
   "pcb_via_clearance_error",
+  "pcb_pad_trace_clearance_error",
+  "pcb_via_trace_clearance_error",
+  "pcb_trace_too_long_error",
+  "pcb_trace_warning",
+  "pcb_trace_style_warning",
+  "pcb_bus_length_skew_error",
+  "pcb_bus_routing_constraint_error",
+  "pcb_bus_routing_constraint_warning",
+  "pcb_copper_pour_isolated_warning",
 ])
 
 const SOURCE_TYPES = new Set(["source_property_ignored_warning"])
