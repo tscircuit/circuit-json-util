@@ -1,7 +1,7 @@
 {
   "name": "@tscircuit/circuit-json-util",
   "type": "module",
-  "version": "0.0.131",
+  "version": "0.0.137",
   "repository": {
     "type": "git",
     "url": "https://github.com/tscircuit/circuit-json-util.git"
@@ -21,7 +21,7 @@
   "author": "",
   "license": "MIT",
   "peerDependencies": {
-    "circuit-json": "*",
+    "circuit-json": ">=0.0.564",
     "transformation-matrix": "*",
     "zod": "3"
   },
@@ -30,7 +30,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@types/bun": "^1.2.9",
     "bun-match-svg": "^0.0.15",
-    "circuit-json": "^0.0.531",
+    "circuit-json": "0.0.564",
     "circuit-to-svg": "^0.0.413",
     "esbuild": "^0.20.2",
     "esbuild-register": "^3.5.0",
