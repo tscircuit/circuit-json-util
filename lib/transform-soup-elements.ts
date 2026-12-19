@@ -99,6 +99,9 @@ export const transformSchematicElement = (
     elm.center = applyToPoint(matrix, elm.center)
   } else if (elm.type === "schematic_port") {
     elm.center = applyToPoint(matrix, elm.center)
+    if (elm.boundary_position) {
+      elm.boundary_position = applyToPoint(matrix, elm.boundary_position)
+    }
 
     if (elm.facing_direction) {
       elm.facing_direction = rotateDirection(
