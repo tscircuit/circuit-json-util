@@ -457,6 +457,27 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
   } else if (elm.type === "pcb_keepout" || elm.type === "pcb_board") {
     // TODO adjust size/rotation
     elm.center = applyToPoint(matrix, elm.center)
+  } else if (elm.type === "pcb_group") {
+    if (elm.center) {
+      elm.center = applyToPoint(matrix, elm.center)
+    }
+    if (elm.anchor_position) {
+      elm.anchor_position = applyToPoint(matrix, elm.anchor_position)
+    }
+    if (elm.outline) {
+      elm.outline = elm.outline.map((point) => applyToPoint(matrix, point))
+    }
+    const quarterTurns = getQuarterTurns(tsr.rotation.angle)
+    const isExactOddQuarterTurn =
+      Math.abs(tsr.rotation.angle - quarterTurns * (Math.PI / 2)) < 1e-6 &&
+      Math.abs(quarterTurns) % 2 === 1
+    if (
+      isExactOddQuarterTurn &&
+      typeof elm.width === "number" &&
+      typeof elm.height === "number"
+    ) {
+      ;[elm.width, elm.height] = [elm.height, elm.width]
+    }
   } else if (
     elm.type === "pcb_silkscreen_text" ||
     elm.type === "pcb_fabrication_note_text" ||
