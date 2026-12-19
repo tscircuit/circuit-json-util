@@ -524,6 +524,16 @@ export const transformPCBElement = (elm: AnyCircuitElement, matrix: Matrix) => {
       p.y = tp.y
       return p
     })
+  } else if (elm.type === "pcb_differential_pair_phase_skew") {
+    // Segment endpoints are board coordinates. The signed measurements
+    // describe the same copper after a change of placement.
+    for (const trace of [elm.positive_trace, elm.negative_trace]) {
+      if (!Array.isArray(trace?.segments)) continue
+      for (const segment of trace.segments) {
+        segment.start = applyToPoint(matrix, segment.start)
+        segment.end = applyToPoint(matrix, segment.end)
+      }
+    }
   } else if (elm.type === "pcb_trace") {
     elm.route = elm.route.map((rp) => {
       // "through_pad" route points describe a segment with start/end rather
