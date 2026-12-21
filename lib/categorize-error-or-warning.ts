@@ -13,6 +13,8 @@ type DrcLike = {
 }
 
 const NETLIST_TYPES = new Set([
+  "source_power_inrush_warning",
+  "source_power_inrush_hint",
   "source_pin_must_be_connected_error",
   "source_trace_not_connected_error",
 ])
