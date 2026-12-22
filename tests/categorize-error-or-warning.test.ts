@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test"
 import { categorizeErrorOrWarning } from "../lib/categorize-error-or-warning"
 
+test("classify power inrush warnings as netlist diagnostics", () => {
+  const type = "source_power_inrush_warning"
+  expect(categorizeErrorOrWarning(type)).toBe("netlist")
+  expect(categorizeErrorOrWarning({ type })).toBe("netlist")
+  expect(categorizeErrorOrWarning({ warning_type: type })).toBe("netlist")
+})
+
 test("categorizeErrorOrWarning categorizes known DRC error/warning types", () => {
   expect(categorizeErrorOrWarning("source_trace_not_connected_error")).toBe(
     "netlist",
