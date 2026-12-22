@@ -1,13 +1,19 @@
 import { expect, test } from "bun:test"
 import { categorizeErrorOrWarning } from "../lib/categorize-error-or-warning"
 
-test("classifies startup current findings with netlist checks", () => {
-  expect(categorizeErrorOrWarning({ type: "source_power_inrush_hint" })).toBe(
+test("classify net charging diagnostics with and without declared limits", () => {
+  const path = { capacitor_source_component_ids: ["c1"], capacitance: 613.1e-6 }
+  const hint = { type: "source_power_inrush_hint", paths: [path] }
+  const warning = {
+    type: "source_power_inrush_warning",
+    warning_type: "source_power_inrush_warning",
+    paths: [{ ...path, nominal_voltage: 9, max_charging_current: 3 }],
+  }
+  expect(categorizeErrorOrWarning(hint)).toBe("netlist")
+  expect(categorizeErrorOrWarning(warning)).toBe("netlist")
+  expect(categorizeErrorOrWarning({ warning_type: warning.warning_type })).toBe(
     "netlist",
   )
-  expect(
-    categorizeErrorOrWarning({ warning_type: "source_power_inrush_warning" }),
-  ).toBe("netlist")
 })
 
 test("categorizeErrorOrWarning categorizes known DRC error/warning types", () => {
