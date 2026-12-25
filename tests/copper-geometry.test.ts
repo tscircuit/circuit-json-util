@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { Point } from "@flatten-js/core"
+import { Point, Polygon, Utils } from "@flatten-js/core"
 import type { PcbCopperPourBRep, PcbPlatedHole } from "circuit-json"
 import {
   circlePolygon,
@@ -264,4 +264,123 @@ test("copperPolygonsTouch detects contained copper", () => {
       getViaPolygon({ x: -2, y: 0 }, 1.4, 0.8),
     ),
   ).toBe(true)
+})
+
+test("copperPolygonsTouch rejects distant pour whose vertex grazes a trace cap arc y-extremum", () => {
+  const pour = getPourPolygon({
+    type: "pcb_copper_pour",
+    pcb_copper_pour_id: "pcb_copper_pour_graze",
+    shape: "brep",
+    layer: "top",
+    covered_with_solder_mask: true,
+    brep_shape: {
+      outer_ring: {
+        vertices: [
+          { x: -56.8, y: 9 },
+          { x: -63, y: 9 },
+          { x: -63, y: 14.5 },
+          { x: 10, y: 14.5 },
+          { x: 10, y: 9.5 },
+          { x: -56.8, y: 9.5 },
+        ],
+      },
+      inner_rings: [],
+    },
+  })
+  // Round end-cap top is at y = 8.925001 + 0.075 = 9.000001 (1e-6 mm above y = 9),
+  // while physical copper-to-copper gap is ~0.5 mm.
+  const traceSeg = getTraceSegmentPolygon(
+    { x: -7.11539641921472, y: -3.14 },
+    { x: 4.94960458078528, y: 8.925001 },
+    0.15,
+  )
+  expect(copperPolygonsTouch(pour, traceSeg)).toBe(false)
+})
+
+test("copperPolygonsTouch rejects isolated trace inside antipad when cutout vertex grazes arc y-extremum", () => {
+  const pour = getPourPolygon({
+    type: "pcb_copper_pour",
+    pcb_copper_pour_id: "pcb_copper_pour_antipad_graze",
+    shape: "brep",
+    layer: "top",
+    covered_with_solder_mask: true,
+    brep_shape: {
+      outer_ring: {
+        vertices: [
+          { x: -63, y: -10 },
+          { x: 20, y: -10 },
+          { x: 20, y: 20 },
+          { x: -63, y: 20 },
+        ],
+      },
+      inner_rings: [
+        {
+          vertices: [
+            { x: -56.8, y: 9 },
+            { x: -10, y: 9 },
+            { x: -10, y: -5 },
+            { x: 8, y: -5 },
+            { x: 8, y: 10 },
+            { x: -56.8, y: 10 },
+          ],
+        },
+      ],
+    },
+  })
+  const traceSeg = getTraceSegmentPolygon(
+    { x: -7.11539641921472, y: -3.14 },
+    { x: 4.94960458078528, y: 8.925001 },
+    0.15,
+  )
+  expect(copperPolygonsTouch(pour, traceSeg)).toBe(false)
+})
+
+test("copperPolygonsTouch respects sub-micron tolerance without leaking global Flatten tolerance", () => {
+  const defaultFlattenTol = Utils.getTolerance()
+  expect(
+    copperPolygonsTouch(
+      circlePolygon({ x: 0, y: 0 }, 1),
+      circlePolygon({ x: 2 + 5e-7, y: 0 }, 1),
+    ),
+  ).toBe(false)
+  expect(
+    copperPolygonsTouch(
+      circlePolygon({ x: 0, y: 0 }, 1),
+      circlePolygon({ x: 2 + 5e-8, y: 0 }, 1),
+    ),
+  ).toBe(true)
+  expect(Utils.getTolerance()).toBe(defaultFlattenTol)
+})
+
+test("copperPolygonsTouch handles concentric rings, drill holes, empty polygons, and foreign Polygon instances", () => {
+  expect(
+    copperPolygonsTouch(
+      getViaPolygon({ x: 0, y: 0 }, 10, 2),
+      getViaPolygon({ x: 0, y: 0 }, 8, 6),
+    ),
+  ).toBe(true)
+  expect(
+    copperPolygonsTouch(
+      getViaPolygon({ x: 0, y: 0 }, 4, 2),
+      circlePolygon({ x: 0, y: 0 }, 0.5),
+    ),
+  ).toBe(false)
+  expect(
+    copperPolygonsTouch(new Polygon(), circlePolygon({ x: 0, y: 0 }, 1)),
+  ).toBe(false)
+
+  const backing = roundedRectangle({ x: 0, y: 0 }, 2, 2, 0.25)
+  const foreignPolygon = Object.assign(Object.create({}), {
+    vertices: backing.vertices.map((p) =>
+      Object.assign(Object.create({}), { x: p.x, y: p.y }),
+    ),
+    toJSON: () => backing.toJSON(),
+  }) as unknown as Polygon
+
+  expect(
+    copperPolygonsTouch(foreignPolygon, circlePolygon({ x: 0, y: 0 }, 0.4)),
+  ).toBe(true)
+  expect(
+    copperPolygonsTouch(foreignPolygon, circlePolygon({ x: 4, y: 0 }, 0.4)),
+  ).toBe(false)
 })

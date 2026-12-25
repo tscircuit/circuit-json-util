@@ -270,10 +270,130 @@ export const getTraceSegmentPolygon = (
   )
 }
 
+const TAU = 2 * Math.PI
+
+const toLocalPolygon = (polygon: Polygon): Polygon =>
+  polygon.constructor === Polygon
+    ? polygon
+    : new Polygon(polygon.toJSON() as ConstructorParameters<typeof Polygon>[0])
+
+/** Half-open horizontal ray-casting against closed analytic Segment/Arc loops.
+ * Called only after boundary distance exceeds `tolerance`, so `point` is
+ * strictly off every edge and near-tangent arc extrema never collapse parity.
+ */
+const polygonStrictlyContainsPoint = (
+  polygon: Polygon,
+  point: Point,
+): boolean => {
+  let inside = false
+  for (const edge of polygon.edges) {
+    const shape = edge.shape
+    const startY = edge.start.y
+    const endX = edge.next ? edge.next.start.x : edge.end.x
+    const endY = edge.next ? edge.next.start.y : edge.end.y
+
+    if (shape instanceof Segment) {
+      if (startY > point.y === endY > point.y) continue
+      const x =
+        edge.start.x +
+        ((point.y - startY) * (endX - edge.start.x)) / (endY - startY)
+      if (x > point.x) inside = !inside
+      continue
+    }
+
+    if (!(shape instanceof Arc)) continue
+    const cx = shape.pc.x
+    const cy = shape.pc.y
+    const r = shape.r
+
+    if (Math.abs(shape.sweep - TAU) <= 1e-12) {
+      const dx = point.x - cx
+      const dy = point.y - cy
+      if (dx * dx + dy * dy < r * r) inside = !inside
+      continue
+    }
+
+    const a0 = ((shape.startAngle % TAU) + TAU) % TAU
+    const delta = shape.counterClockwise ? shape.sweep : -shape.sweep
+    const a1 = a0 + delta
+    const lo = Math.min(a0, a1)
+    const hi = Math.max(a0, a1)
+
+    const extrema: number[] = []
+    for (let k = -2; k <= 3; k++) {
+      const theta = Math.PI / 2 + k * Math.PI
+      if (theta > lo && theta < hi) extrema.push(theta)
+    }
+    extrema.sort((x, y) => (delta >= 0 ? x - y : y - x))
+    const angles = [a0, ...extrema, a1]
+
+    for (let i = 0; i < angles.length - 1; i++) {
+      const t0 = angles[i]!
+      const t1 = angles[i + 1]!
+      const yFrom = i === 0 ? startY : Math.sin(t0) > 0 ? cy + r : cy - r
+      const yTo =
+        i === angles.length - 2 ? endY : Math.sin(t1) > 0 ? cy + r : cy - r
+      if (yFrom > point.y === yTo > point.y) continue
+      const dy = point.y - cy
+      const dx = Math.sqrt(Math.max(0, r * r - dy * dy))
+      const x = Math.cos((t0 + t1) / 2) >= 0 ? cx + dx : cx - dx
+      if (x > point.x) inside = !inside
+    }
+  }
+  return inside
+}
+
+const measureBoundaryDistance = (
+  localA: Polygon,
+  localB: Polygon,
+  tolerance: number,
+): number => {
+  const prevTolerance = Utils.getTolerance()
+  const distanceTolerance = Math.min(
+    prevTolerance,
+    Math.max(1e-12, Math.max(0, tolerance) * 1e-3),
+  )
+  Utils.setTolerance(distanceTolerance)
+  try {
+    return localA.distanceTo(localB)[0]
+  } finally {
+    Utils.setTolerance(prevTolerance)
+  }
+}
+
 /** Same-layer contact in board-world mm. Holes are excluded from containment.
  * 1e-7 mm is numerical tolerance, not an electrical/manufacturing clearance.
  */
-export const copperPolygonsTouch = (a: Polygon, b: Polygon, tolerance = 1e-7) =>
-  a.vertices.some((p) => b.contains(p)) ||
-  b.vertices.some((p) => a.contains(p)) ||
-  a.distanceTo(b)[0] <= tolerance
+export const copperPolygonsTouch = (
+  a: Polygon,
+  b: Polygon,
+  tolerance = 1e-7,
+): boolean => {
+  if (tolerance < 0) return false
+  const localA = toLocalPolygon(a)
+  const localB = toLocalPolygon(b)
+  if (localA.isEmpty() || localB.isEmpty()) return false
+
+  const boxA = localA.box
+  const boxB = localB.box
+  if (
+    boxA.xmin > boxB.xmax + tolerance ||
+    boxA.xmax < boxB.xmin - tolerance ||
+    boxA.ymin > boxB.ymax + tolerance ||
+    boxA.ymax < boxB.ymin - tolerance
+  ) {
+    return false
+  }
+
+  if (measureBoundaryDistance(localA, localB, tolerance) <= tolerance) {
+    return true
+  }
+
+  for (const face of localA.faces) {
+    if (polygonStrictlyContainsPoint(localB, face.first.start)) return true
+  }
+  for (const face of localB.faces) {
+    if (polygonStrictlyContainsPoint(localA, face.first.start)) return true
+  }
+  return false
+}
