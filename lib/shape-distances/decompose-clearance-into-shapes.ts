@@ -1,5 +1,6 @@
 import type { AnyCircuitElement } from "circuit-json"
 import { decomposeCopperIntoShapes } from "./decompose-copper-into-shapes"
+import { rotatePoint, toRadians } from "./geometry"
 import type { CopperShape, Point } from "./types"
 
 const isFiniteNumber = (value: unknown): value is number =>
@@ -91,6 +92,49 @@ export const decomposeClearanceIntoShapes = (
       })
     }
     return shapes
+  }
+
+  if (
+    element.type === "pcb_hole" &&
+    (element.hole_shape === "pill" || element.hole_shape === "rotated_pill")
+  ) {
+    const { x, y, hole_width, hole_height } = element
+    const ccwRotationDegrees =
+      element.hole_shape === "rotated_pill" ? element.ccw_rotation : 0
+    if (
+      ![x, y, hole_width, hole_height, ccwRotationDegrees].every(
+        isFiniteNumber,
+      ) ||
+      hole_width <= 0 ||
+      hole_height <= 0
+    ) {
+      return shapes
+    }
+
+    // The straight section spans the centers of the two circular ends.
+    const diameter = Math.min(hole_width, hole_height)
+    const radius = diameter / 2
+    const length = Math.abs(hole_width - hole_height)
+    if (length === 0) return [{ kind: "circle", x, y, radius }]
+
+    const axisCcwRotationDegrees =
+      ccwRotationDegrees + (hole_height > hole_width ? 90 : 0)
+    const offset = rotatePoint(
+      { x: length / 2, y: 0 },
+      toRadians(axisCcwRotationDegrees),
+    )
+    return [
+      {
+        kind: "rect",
+        centerX: x,
+        centerY: y,
+        width: length,
+        height: diameter,
+        rotationDegrees: axisCcwRotationDegrees,
+      },
+      { kind: "circle", x: x - offset.x, y: y - offset.y, radius },
+      { kind: "circle", x: x + offset.x, y: y + offset.y, radius },
+    ]
   }
 
   if (elm.type === "pcb_plated_hole") {
