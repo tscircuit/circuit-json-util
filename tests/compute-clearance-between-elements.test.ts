@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
-import type { AnyCircuitElement } from "circuit-json"
+import { type AnyCircuitElement, pcb_hole } from "circuit-json"
 import { computeClearanceBetweenElements } from "../lib/compute-clearance-between-elements"
+import { computeGapBetweenCopper } from "../lib/compute-gap-between-copper"
 
 test("computeClearanceBetweenElements includes pcb_hole geometry", () => {
   const hole = {
@@ -71,4 +72,58 @@ test("computeClearanceBetweenElements still works for copper trace decomposition
   } satisfies AnyCircuitElement
 
   expect(computeClearanceBetweenElements(trace, circlePad)).toBeCloseTo(0.5)
+})
+
+const slot = {
+  type: "pcb_hole",
+  pcb_hole_id: "slot",
+  hole_shape: "pill",
+  x: 10,
+  y: 15,
+  hole_width: 6,
+  hole_height: 2,
+} satisfies AnyCircuitElement
+
+const padAt = (x: number, y: number) =>
+  ({
+    type: "pcb_smtpad",
+    pcb_smtpad_id: "pad",
+    shape: "circle",
+    layer: "top",
+    x,
+    y,
+    radius: 0.5,
+  }) satisfies AnyCircuitElement
+
+test("non-plated slots contribute to clearance but not to copper gaps", () => {
+  const hole = pcb_hole.parse(slot)
+  const pad = padAt(10, 16.75)
+  expect(computeClearanceBetweenElements(hole, pad)).toBeCloseTo(0.25)
+  expect(computeClearanceBetweenElements(padAt(10, 16.25), hole)).toBe(0)
+  expect(computeGapBetweenCopper(hole, pad)).toBe(Number.POSITIVE_INFINITY)
+
+  // A pad at a corner of the bounding box still clears the round end.
+  const cornerPad = { ...padAt(13, 16), radius: 0.25 }
+  expect(computeClearanceBetweenElements(hole, cornerPad)).toBeCloseTo(
+    Math.SQRT2 - 1.25,
+  )
+})
+
+test("slot clearance follows the rotated long axis of a vertical slot", () => {
+  const hole = pcb_hole.parse({
+    ...slot,
+    hole_shape: "rotated_pill",
+    hole_width: 2,
+    hole_height: 6,
+    ccw_rotation: 45,
+  })
+  const offset = 2 * Math.SQRT2
+  const pad = padAt(slot.x - offset, slot.y + offset)
+  expect(computeClearanceBetweenElements(hole, pad)).toBeCloseTo(0.5)
+  expect(computeClearanceBetweenElements(pad, hole)).toBeCloseTo(0.5)
+})
+
+test("a slot with equal dimensions has circular clearance", () => {
+  const hole = pcb_hole.parse({ ...slot, hole_width: 2 })
+  expect(computeClearanceBetweenElements(hole, padAt(12, 15))).toBeCloseTo(0.5)
 })
