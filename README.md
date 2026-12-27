@@ -47,6 +47,7 @@ It reduces the amount of code to retrieve or join elements from circuit json, it
 | `repositionSchematicComponentTo` | [`lib/reposition-schematic-component.ts`](./lib/reposition-schematic-component.ts) | Repositions a schematic component and linked schematic primitives. |
 | `repositionSchematicGroupTo` | [`lib/reposition-schematic-group.ts`](./lib/reposition-schematic-group.ts) | Repositions all schematic elements in a source group. |
 | `getCircuitJsonTree` | [`lib/getCircuitJsonTree.ts`](./lib/getCircuitJsonTree.ts) | Builds a tree representation of relation-linked circuit-json elements. |
+| `getSourceTraceGraph` | [`lib/get-source-trace-graph.ts`](./lib/get-source-trace-graph.ts) | Connects components, ports and nets in a Graphology-compatible multigraph. |
 | `getStringFromCircuitJsonTree` | [`lib/getStringFromCircuitJsonTree.ts`](./lib/getStringFromCircuitJsonTree.ts) | Renders a circuit-json tree as text for debugging. |
 | `getMinimumFlexContainer` | [`lib/get-minimum-flex-container.ts`](./lib/get-minimum-flex-container.ts) | Computes a minimum flex container from layout constraints. |
 | `getElementRenderLayers` | [`lib/get-element-render-layers.ts`](./lib/get-element-render-layers.ts) | Returns schematic/PCB render layers used for an element. |
@@ -63,6 +64,33 @@ It reduces the amount of code to retrieve or join elements from circuit json, it
 | `placePolygon` | [`lib/copper-geometry.ts`](./lib/copper-geometry.ts) | Rotates a polygon counterclockwise, then translates it to its board position. |
 | `circlePolygon` | [`lib/copper-geometry.ts`](./lib/copper-geometry.ts) | Creates a circular polygon with analytic arcs. |
 | `roundedRectangle` | [`lib/copper-geometry.ts`](./lib/copper-geometry.ts) | Creates a positioned and optionally rotated rectangle with rounded corners. |
+
+## Source trace graph
+
+Use `getSourceTraceGraph` to explore which components a design connects through explicit source traces. It accepts Circuit JSON in any order and returns an undirected multigraph in Graphology's serialized format. Graphology and its path library are optional consumer dependencies.
+
+```ts
+import { getSourceTraceGraph } from "@tscircuit/circuit-json-util"
+import Graph from "graphology"
+import { dijkstra } from "graphology-shortest-path"
+
+// With tests/fixtures/controller-board/controller.circuit.json as circuitJson
+const data = getSourceTraceGraph(circuitJson)
+const graph = Graph.from(data)
+const path = dijkstra.bidirectional(
+  graph,
+  "component:source_component_11",
+  "component:source_component_12",
+  "weight",
+)
+// C5 → net:source_net_9 (EN) → R1
+```
+
+Node keys prefix the original ID with `component:`, `net:` or `port:` (a port without a component). Read the original element from `node.attributes.element`. Each two-terminal trace becomes one edge. A trace with more terminals gets a `trace:` junction with one edge per terminal. Each leg weighs 0.5, so crossing one trace costs 1 regardless of fanout. Distinct pins on one component can form a loop. Parallel traces stay separate.
+
+The edge attributes retain trace constraints under `trace` and pins under `sourcePort` and `targetPort` when present. Treat the referenced input elements as read-only. Repeated endpoint IDs count once. A trace with an unresolved pin, owner or net, or with fewer than two unique endpoints, is omitted and listed in `data.attributes.skippedTraceIds`. Duplicate element IDs within one kind throw.
+
+This view measures component adjacency in trace hops. A path through a component says nothing about conduction between its pins or the physical length of a routed board trace.
 
 ## Copper geometry
 
