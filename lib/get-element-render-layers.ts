@@ -37,7 +37,8 @@ export function getElementRenderLayers(
     element.type === "pcb_silkscreen_rect" ||
     element.type === "pcb_silkscreen_circle" ||
     element.type === "pcb_silkscreen_line" ||
-    element.type === "pcb_silkscreen_path"
+    element.type === "pcb_silkscreen_path" ||
+    element.type === "pcb_silkscreen_graphic"
   ) {
     const layer = element.layer
     return [`${layer}_silkscreen` as PcbRenderLayer]
@@ -47,7 +48,8 @@ export function getElementRenderLayers(
   if (
     element.type === "pcb_fabrication_note_text" ||
     element.type === "pcb_fabrication_note_rect" ||
-    element.type === "pcb_fabrication_note_path"
+    element.type === "pcb_fabrication_note_path" ||
+    element.type === "pcb_fabrication_note_dimension"
   ) {
     const layer = element.layer
     return [`${layer}_fabrication_note` as PcbRenderLayer]
@@ -59,7 +61,8 @@ export function getElementRenderLayers(
     element.type === "pcb_courtyard_circle" ||
     element.type === "pcb_courtyard_polygon" ||
     element.type === "pcb_courtyard_rect" ||
-    element.type === "pcb_courtyard_outline"
+    element.type === "pcb_courtyard_outline" ||
+    element.type === "pcb_courtyard_pill"
   ) {
     const layer = element.layer
     return [`${layer}_courtyard` as PcbRenderLayer]
