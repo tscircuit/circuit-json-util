@@ -88,3 +88,20 @@ test("pcb_note elements return user_note layer based on element layer", () => {
     } as AnyCircuitElement),
   ).toEqual(["bottom_user_note"])
 })
+
+test("silkscreen pill and oval report the silkscreen layer", () => {
+  for (const type of ["pcb_silkscreen_pill", "pcb_silkscreen_oval"] as const) {
+    expect(
+      getElementRenderLayers({
+        type,
+        layer: "top",
+      } as AnyCircuitElement),
+    ).toEqual(["top_silkscreen"])
+    expect(
+      getElementRenderLayers({
+        type,
+        layer: "bottom",
+      } as AnyCircuitElement),
+    ).toEqual(["bottom_silkscreen"])
+  }
+})
