@@ -28,11 +28,22 @@ export const getCircuitJsonTree = (
   type GroupId = string
   const groupChildMap: Map<ParentGroupId, ChildGroupId[]> = new Map()
 
-  // Get all source group IDs present in the circuit JSON
-  const existingGroupIds = new Set<string>()
+  // Records can precede their owners. Index them in file order before
+  // assembling the tree so each component doesn't rescan the whole board.
+  const groups = new Map<GroupId, SourceGroup>()
+  const componentsByGroup = new Map<GroupId, SourceComponentBase[]>()
+  const pcbByComponent = new Map<string, AnyCircuitElement[]>()
   for (const elm of circuitJson) {
     if (elm.type === "source_group") {
-      existingGroupIds.add(elm.source_group_id)
+      if (!groups.has(elm.source_group_id)) groups.set(elm.source_group_id, elm)
+    } else if (elm.type === "source_component" && elm.source_group_id) {
+      const components = componentsByGroup.get(elm.source_group_id) ?? []
+      components.push(elm)
+      componentsByGroup.set(elm.source_group_id, components)
+    } else if (elm.type === "pcb_component") {
+      const records = pcbByComponent.get(elm.source_component_id) ?? []
+      records.push(elm)
+      pcbByComponent.set(elm.source_component_id, records)
     }
   }
 
@@ -45,7 +56,7 @@ export const getCircuitJsonTree = (
       const childId = elm.source_group_id
 
       // If parent doesn't exist in circuit JSON, this is an orphaned group
-      if (!existingGroupIds.has(parentId)) {
+      if (!groups.has(parentId)) {
         orphanedGroups.push(childId)
         // Treat orphaned groups as root-level groups
         if (!groupChildMap.has(childId)) {
@@ -66,13 +77,8 @@ export const getCircuitJsonTree = (
   // Ensure that every source_group, including root-level groups that have no parent,
   // is present in the groupChildMap. This guarantees that even standalone boards
   // (with no nested groups) are processed and appear at the top of the tree.
-  for (const elm of circuitJson) {
-    if (
-      elm.type === "source_group" &&
-      !groupChildMap.has(elm.source_group_id)
-    ) {
-      groupChildMap.set(elm.source_group_id, [])
-    }
+  for (const id of groups.keys()) {
+    if (!groupChildMap.has(id)) groupChildMap.set(id, [])
   }
 
   const groupNodes = new Map<GroupId, CircuitJsonTreeNode>()
@@ -94,41 +100,26 @@ export const getCircuitJsonTree = (
     const nextGroupId = getNextGroupId()
     if (!nextGroupId) break
 
-    const sourceGroup = circuitJson.find(
-      (elm) =>
-        elm.type === "source_group" && elm.source_group_id === nextGroupId,
-    ) as SourceGroup
-
     // Create the tree node for this group
     const node: CircuitJsonTreeNode = {
       nodeType: "group",
-      sourceGroup,
+      sourceGroup: groups.get(nextGroupId),
       otherChildElements: [],
       childNodes: [
         ...(groupChildMap
           .get(nextGroupId)
           ?.map((childId) => groupNodes.get(childId)!) ?? []),
-        ...circuitJson
-          .filter(
-            (elm) =>
-              elm.type === "source_component" &&
-              elm.source_group_id === nextGroupId,
-          )
-          .map((elm) => {
-            return {
-              nodeType: "component",
-              sourceComponent: elm,
-              childNodes: [],
-              otherChildElements: [
-                ...circuitJson.filter(
-                  (e) =>
-                    e.type === "pcb_component" &&
-                    e.source_component_id ===
-                      (elm as SourceComponentBase).source_component_id,
-                ),
-              ], // TODO populate
-            } as CircuitJsonTreeNode
+        ...(componentsByGroup.get(nextGroupId) ?? []).map(
+          (sourceComponent): CircuitJsonTreeNode => ({
+            nodeType: "component",
+            sourceComponent,
+            childNodes: [],
+            otherChildElements: [
+              ...(pcbByComponent.get(sourceComponent.source_component_id) ??
+                []),
+            ],
           }),
+        ),
       ],
     }
 
