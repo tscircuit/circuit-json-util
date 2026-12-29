@@ -7,8 +7,10 @@ export const directionToVec = (direction: "up" | "down" | "left" | "right") => {
 }
 
 export const vecToDirection = ({ x, y }: { x: number; y: number }) => {
-  if (x > y) y = 0
-  if (y > x) x = 0
+  const absX = Math.abs(x)
+  const absY = Math.abs(y)
+  if (absX > absY) y = 0
+  if (absY > absX) x = 0
   if (x > 0 && y === 0) return "right"
   else if (x < 0 && y === 0) return "left"
   else if (x === 0 && y > 0) return "up"
