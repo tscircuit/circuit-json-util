@@ -14,7 +14,7 @@ const transformBrepRing = (ring: Ring, matrix: Matrix): Ring => {
       // Reflection reverses winding; reversing traversal moves each arc to its predecessor.
       const precedingIndex = (2 * vertexCount - index - 2) % vertexCount
       const precedingBulge = ring.vertices[precedingIndex]!.bulge
-      delete vertex.bulge
+      vertex.bulge = undefined
       if (precedingBulge !== undefined) vertex.bulge = precedingBulge
     }
   }
@@ -23,12 +23,12 @@ const transformBrepRing = (ring: Ring, matrix: Matrix): Ring => {
 }
 
 export const transformBrepShape = (
-  brepShape: BRepShape,
+  brepShape: Omit<BRepShape, "inner_rings"> & { inner_rings?: Ring[] },
   matrix: Matrix,
 ): BRepShape => ({
   ...brepShape,
   outer_ring: transformBrepRing(brepShape.outer_ring, matrix),
-  inner_rings: brepShape.inner_rings.map((ring) =>
+  inner_rings: (brepShape.inner_rings ?? []).map((ring) =>
     transformBrepRing(ring, matrix),
   ),
 })
