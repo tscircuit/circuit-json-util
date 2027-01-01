@@ -167,6 +167,44 @@ test("computes trace bounds from edges and junctions with trace width", () => {
   })
 })
 
+// 2.75 legacy schematic units span one inch.
+test.each(["mm", "in"] as const)("trace width scales to %s", (unit) => {
+  const inch = unit === "mm" ? 25.4 : 1
+  const trace: SchematicTrace = {
+    type: "schematic_trace",
+    schematic_trace_id: "trace_0",
+    schematic_length_unit: unit,
+    edges: [{ from: { x: 0, y: 1 }, to: { x: inch, y: 1 } }],
+    junctions: [],
+  }
+  const bounds = getSchematicElementBounds(trace)!
+  const stroke = (0.1 * inch) / 2.75
+  expect(bounds.width).toBeCloseTo(inch + stroke, 8)
+  expect(bounds.height).toBeCloseTo(stroke, 8)
+})
+
+test.each(["mm", "in"] as const)(
+  "default and explicit net label sizes agree (%s)",
+  (unit) => {
+    const scale = (unit === "mm" ? 25.4 : 1) / 2.75
+    for (const label of [
+      makeNetLabel("left", { x: 1, y: 2 }),
+      makeNetLabel("top"),
+    ]) {
+      const tagged = { ...label, schematic_length_unit: unit }
+      const bounds = getSchematicElementBounds(tagged)!
+      const explicit = getSchematicElementBounds({
+        ...tagged,
+        font_size: 0.18 * scale,
+      })!
+      expect(bounds.width).toBeCloseTo(explicit.width, 8)
+      expect(bounds.height).toBeCloseTo(explicit.height, 8)
+      expect(bounds.center.x).toBeCloseTo(explicit.center.x, 8)
+      expect(bounds.center.y).toBeCloseTo(explicit.center.y, 8)
+    }
+  },
+)
+
 test("returns null for an empty trace", () => {
   const trace: SchematicTrace = {
     type: "schematic_trace",
