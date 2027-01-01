@@ -1,8 +1,10 @@
-import type {
-  SchematicComponent,
-  SchematicNetLabel,
-  SchematicTrace,
+import {
+  LEGACY_SCHEMATIC_LENGTH_UNIT,
+  type SchematicComponent,
+  type SchematicNetLabel,
+  type SchematicTrace,
 } from "circuit-json"
+import { getSchematicLengthUnitScale } from "./convert-schematic-length-unit"
 
 export type SchematicElementWithBounds =
   | SchematicComponent
@@ -25,6 +27,13 @@ export interface SchematicElementBounds {
 const SCHEMATIC_TRACE_WIDTH = 0.1
 const SCHEMATIC_NET_LABEL_FONT_SIZE = 0.18
 const SCHEMATIC_NET_LABEL_HEIGHT = 0.2
+
+// Default dimensions are expressed in legacy schematic units.
+const getDefaultSizeScale = (element: SchematicNetLabel | SchematicTrace) =>
+  getSchematicLengthUnitScale(
+    LEGACY_SCHEMATIC_LENGTH_UNIT,
+    element.schematic_length_unit ?? LEGACY_SCHEMATIC_LENGTH_UNIT,
+  )
 
 const createBounds = ({
   minX,
@@ -58,8 +67,9 @@ const getSchematicNetLabelBounds = (
   netLabel: SchematicNetLabel,
 ): SchematicElementBounds => {
   const scale =
-    (netLabel.font_size ?? SCHEMATIC_NET_LABEL_FONT_SIZE) /
-    SCHEMATIC_NET_LABEL_FONT_SIZE
+    netLabel.font_size == null
+      ? getDefaultSizeScale(netLabel)
+      : netLabel.font_size / SCHEMATIC_NET_LABEL_FONT_SIZE
   const labelLength = (netLabel.text.length + 1) * 0.12 * scale
   const labelHeight = SCHEMATIC_NET_LABEL_HEIGHT * scale
   const anchor = netLabel.anchor_position
@@ -137,7 +147,8 @@ export const getSchematicElementBounds = (
   ]
   if (points.length === 0) return null
 
-  const halfTraceWidth = SCHEMATIC_TRACE_WIDTH / 2
+  const halfTraceWidth =
+    (SCHEMATIC_TRACE_WIDTH * getDefaultSizeScale(element)) / 2
   return createBounds({
     minX: Math.min(...points.map((point) => point.x)) - halfTraceWidth,
     minY: Math.min(...points.map((point) => point.y)) - halfTraceWidth,
