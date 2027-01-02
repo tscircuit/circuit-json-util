@@ -31,47 +31,53 @@ export function buildSubtree(
   soup: AnyCircuitElement[],
   opts: SubtreeOptions,
 ): AnyCircuitElement[] {
-  if (!opts.subcircuit_id && !opts.source_group_id) return [...soup]
+  const hasSubcircuitFilter =
+    Boolean(opts.subcircuit_id) || opts.subcircuit_ids !== undefined
+  if (!hasSubcircuitFilter && !opts.source_group_id) return [...soup]
 
-  // For subcircuit_id, also include nested subcircuits
+  // For subcircuit_id / subcircuit_ids, also include nested subcircuits
   let effectiveOpts = opts
-  if (opts.subcircuit_id) {
-    // Find all subcircuit_ids that are children of the target subcircuit
-    const subcircuitIds = new Set<string>([opts.subcircuit_id])
+  if (hasSubcircuitFilter) {
+    const requestedSubcircuitIds = new Set<string>()
+    if (opts.subcircuit_id) {
+      requestedSubcircuitIds.add(opts.subcircuit_id)
+    }
+    if (opts.subcircuit_ids) {
+      for (const id of opts.subcircuit_ids) {
+        requestedSubcircuitIds.add(id)
+      }
+    }
 
-    // Build group hierarchy
-    const groupChildren = new Map<string, string[]>()
-    const groupSubcircuit = new Map<string, string>()
+    // Find all subcircuit_ids that are children of the target subcircuits
+    const subcircuitIds = new Set<string>(requestedSubcircuitIds)
 
-    for (const elm of soup) {
-      if (elm.type === "source_group") {
-        const groupId = elm.source_group_id
-        const subcircuitId = elm.subcircuit_id
-        if (subcircuitId) {
-          groupSubcircuit.set(groupId, subcircuitId)
-        }
-        const parentId = elm.parent_source_group_id
-        if (parentId) {
-          if (!groupChildren.has(parentId)) {
-            groupChildren.set(parentId, [])
+    if (requestedSubcircuitIds.size > 0) {
+      // Build group hierarchy
+      const groupChildren = new Map<string, string[]>()
+      const groupSubcircuit = new Map<string, string>()
+
+      for (const elm of soup) {
+        if (elm.type === "source_group") {
+          const groupId = elm.source_group_id
+          const subcircuitId = elm.subcircuit_id
+          if (subcircuitId) {
+            groupSubcircuit.set(groupId, subcircuitId)
           }
-          groupChildren.get(parentId)!.push(groupId)
+          const parentId = elm.parent_source_group_id
+          if (parentId) {
+            if (!groupChildren.has(parentId)) {
+              groupChildren.set(parentId, [])
+            }
+            groupChildren.get(parentId)!.push(groupId)
+          }
         }
       }
-    }
 
-    // Find the root group for the target subcircuit
-    let rootGroupId: string | undefined
-    for (const [groupId, subcircuitId] of groupSubcircuit) {
-      if (subcircuitId === opts.subcircuit_id) {
-        rootGroupId = groupId
-        break
-      }
-    }
-
-    if (rootGroupId) {
+      const visitedGroups = new Set<string>()
       // Recursively collect all child subcircuit_ids
       const collectChildSubcircuits = (groupId: string) => {
+        if (visitedGroups.has(groupId)) return
+        visitedGroups.add(groupId)
         const children = groupChildren.get(groupId) || []
         for (const childId of children) {
           const childSubcircuit = groupSubcircuit.get(childId)
@@ -81,11 +87,16 @@ export function buildSubtree(
           collectChildSubcircuits(childId)
         }
       }
-      collectChildSubcircuits(rootGroupId)
 
-      // Update opts to include all these subcircuits
-      effectiveOpts = { ...opts, subcircuit_ids: Array.from(subcircuitIds) }
+      for (const [groupId, subcircuitId] of groupSubcircuit) {
+        if (requestedSubcircuitIds.has(subcircuitId)) {
+          collectChildSubcircuits(groupId)
+        }
+      }
     }
+
+    // Update opts to include all these subcircuits
+    effectiveOpts = { ...opts, subcircuit_ids: Array.from(subcircuitIds) }
   }
 
   const idMap = new Map<string, AnyCircuitElement>()
